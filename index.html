@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Математический Тренажер: Отношения и Пропорции</title>
+    
+    <!-- Подключение библиотек для работы в одном файле -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc;
+        }
+        .math-font { 
+            font-family: 'Cambria Math', 'Times New Roman', serif; 
+        }
+        /* Анимации для плавности */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react/": "https://esm.sh/react@^19.2.4/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- КОНСТАНТЫ И ДАННЫЕ ---
+        const AppState = { THEORY: 'THEORY', PRACTICE: 'PRACTICE', RESULTS: 'RESULTS' };
+        const QuestionType = { SINGLE_INPUT: 'SINGLE_INPUT', BOOLEAN: 'BOOLEAN', MULTIPLE_INPUT: 'MULTIPLE_INPUT', CHOICE: 'CHOICE' };
+
+        const THEORY_CONTENT = {
+            title: "Отношения и пропорции (6 класс)",
+            sections: [
+                {
+                    subtitle: "Отношение двух чисел",
+                    content: "Отношение двух чисел a и b — это их частное. Обозначается a : b или {a/b}. Оно показывает, во сколько раз первое число больше второго или какую часть первое число составляет от второго.",
+                    formula: "a : b = {a/b}"
+                },
+                {
+                    subtitle: "Пропорция",
+                    content: "Пропорция — это равенство двух отношений.",
+                    formula: "{a/b} = {c/d}"
+                },
+                {
+                    subtitle: "Основное свойство пропорции",
+                    content: "В верной пропорции произведение крайних членов равно произведению средних членов.",
+                    formula: "a · d = b · c"
+                }
+            ]
+        };
+
+        const TASKS = [
+            { id: 1, type: QuestionType.SINGLE_INPUT, title: "Найди x", problem: "x : 5 = 12 : 15", correctAnswer: "4", explanation: "x = {5 · 12/15} = {60/15} = 4" },
+            { id: 2, type: QuestionType.SINGLE_INPUT, title: "Найди y", problem: "7 : 9 = y : 27", correctAnswer: "21", explanation: "y = {7 · 27/9} = 21" },
+            { id: 3, type: QuestionType.BOOLEAN, title: "Пропорция?", problem: "6 : 3 = 14 : 7", correctAnswer: "true", explanation: "6 · 7 = 42 и 3 · 14 = 42. Да, это пропорция." },
+            { id: 4, type: QuestionType.SINGLE_INPUT, title: "Задача", problem: "Числа относятся как 3 : 7. Большее равно 56. Найди меньшее.", correctAnswer: "24", explanation: "Одна часть: {56/7}=8. Меньшее: 3 · 8 = 24." },
+            { id: 5, type: QuestionType.SINGLE_INPUT, title: "Ширина", problem: "Длина и ширина как 5 : 2. Длина 25 см. Ширина?", correctAnswer: "10", explanation: "Одна часть: {25/5}=5. Ширина: 2 · 5 = 10." },
+            { id: 6, type: QuestionType.MULTIPLE_INPUT, title: "Сплав", problem: "Медь и цинк как 3 : 2. Сплав 50 кг. Массы металлов?", placeholder: ["Медь (кг)", "Цинк (кг)"], correctAnswer: ["30", "20"], explanation: "Часть: {50/5}=10. Медь: 30, Цинк: 20." },
+            { id: 7, type: QuestionType.CHOICE, title: "Обратное отношение", problem: "Найди обратное к 3 : 7", options: ["3 : 7", "7 : 3", "1 : 1"], correctAnswer: "7 : 3", explanation: "Просто меняем местами числа." },
+            { id: 8, type: QuestionType.SINGLE_INPUT, title: "Сократи", problem: "Запиши 8 : 24 как дробь {a/b}", correctAnswer: "1/3", explanation: "{8/24} = {1/3}" }
+        ];
+
+        // --- КОМПОНЕНТЫ ---
+
+        const MathText = ({ text }) => {
+            if (!text) return null;
+            const parts = text.split(/(\{.*?\})/g);
+            return (
+                <span className="inline-flex items-center flex-wrap gap-x-0.5 math-font">
+                    {parts.map((part, i) => {
+                        if (part.startsWith('{') && part.endsWith('}')) {
+                            const [num, den] = part.slice(1, -1).split('/');
+                            return (
+                                <span key={i} className="inline-flex flex-col items-center justify-center align-middle mx-1.5 min-w-[1.2em]">
+                                    <span className="leading-none pb-1">{num}</span>
+                                    <span className="w-full border-t-2 border-slate-800 h-0"></span>
+                                    <span className="leading-none pt-1">{den}</span>
+                                </span>
+                            );
+                        }
+                        const processed = part
+                            .replace(/ : /g, '\u00A0:\u00A0')
+                            .replace(/ = /g, '\u00A0=\u00A0')
+                            .replace(/ · /g, '\u00A0·\u00A0');
+                        return <span key={i} className="inline-block align-middle py-1" dangerouslySetInnerHTML={{ __html: processed }} />;
+                    })}
+                </span>
+            );
+        };
+
+        const Header = ({ currentView, setView, score, total }) => (
+            <header className="bg-white border-b sticky top-0 z-50 shadow-sm">
+                <div className="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <h1 className="text-xl font-bold text-indigo-600 flex items-center gap-2">
+                        <span className="bg-indigo-600 text-white px-2 py-0.5 rounded">6</span>
+                        Математика: Пропорции
+                    </h1>
+                    <nav className="flex gap-2">
+                        <button onClick={() => setView(AppState.THEORY)} className={`px-4 py-2 rounded-full text-sm font-medium transition ${currentView === AppState.THEORY ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}>Теория</button>
+                        <button onClick={() => setView(AppState.PRACTICE)} className={`px-4 py-2 rounded-full text-sm font-medium transition ${currentView === AppState.PRACTICE ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100'}`}>Тренажер</button>
+                    </nav>
+                </div>
+            </header>
+        );
+
+        const Theory = ({ onStart }) => (
+            <div className="max-w-3xl mx-auto py-8 px-4 fade-in">
+                <div className="bg-white rounded-2xl p-6 md:p-10 shadow-sm border border-slate-100">
+                    <h2 className="text-3xl font-bold mb-8 text-slate-800">{THEORY_CONTENT.title}</h2>
+                    <div className="space-y-10">
+                        {THEORY_CONTENT.sections.map((s, i) => (
+                            <section key={i}>
+                                <h3 className="text-xl font-semibold mb-3 text-indigo-700 flex items-center gap-2">
+                                    <span className="w-1 h-6 bg-indigo-500 rounded-full"></span>{s.subtitle}
+                                </h3>
+                                <p className="text-slate-600 mb-4"><MathText text={s.content} /></p>
+                                {s.formula && <div className="bg-slate-50 border border-indigo-50 rounded-lg p-6 text-center text-3xl"><MathText text={s.formula} /></div>}
+                            </section>
+                        ))}
+                    </div>
+                    <button onClick={onStart} className="mt-12 w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">Начать практику</button>
+                </div>
+            </div>
+        );
+
+        const ExerciseCard = ({ question, onNext }) => {
+            const [answer, setAnswer] = useState('');
+            const [multi, setMulti] = useState(['', '']);
+            const [feedback, setFeedback] = useState(null);
+
+            useEffect(() => { setAnswer(''); setMulti(['', '']); setFeedback(null); }, [question]);
+
+            const check = () => {
+                let ok = false;
+                if (question.type === QuestionType.MULTIPLE_INPUT) {
+                    ok = multi.every((v, i) => v.trim().replace(',','.') === question.correctAnswer[i]);
+                } else {
+                    ok = answer.trim().toLowerCase().replace(',','.') === String(question.correctAnswer).toLowerCase();
+                }
+                setFeedback(ok);
+            };
+
+            return (
+                <div className="bg-white rounded-2xl p-6 md:p-8 shadow-md border border-slate-100 max-w-2xl mx-auto fade-in">
+                    <h4 className="text-sm font-bold text-indigo-500 uppercase mb-4">{question.title}</h4>
+                    <div className="text-2xl md:text-3xl text-slate-800 mb-8 font-medium">
+                        <MathText text={question.problem} />
+                    </div>
+
+                    <div className="space-y-4">
+                        {(question.type === QuestionType.SINGLE_INPUT) && (
+                            <input type="text" value={answer} disabled={feedback !== null} onChange={e => setAnswer(e.target.value)} placeholder="Ответ..." className="w-full p-4 bg-slate-900 text-white border-2 border-slate-700 rounded-xl focus:border-indigo-400 outline-none text-xl font-semibold" />
+                        )}
+                        {question.type === QuestionType.BOOLEAN && (
+                            <div className="grid grid-cols-2 gap-4">
+                                {['true', 'false'].map(v => (
+                                    <button key={v} onClick={() => setAnswer(v)} disabled={feedback !== null} className={`p-4 rounded-xl border-2 font-bold ${answer === v ? 'bg-indigo-500 text-white border-indigo-500' : 'bg-white text-slate-600'}`}>{v === 'true' ? 'Да' : 'Нет'}</button>
+                                ))}
+                            </div>
+                        )}
+                        {question.type === QuestionType.MULTIPLE_INPUT && (
+                            <div className="grid grid-cols-2 gap-4">
+                                {question.placeholder.map((p, i) => (
+                                    <input key={i} type="text" value={multi[i]} disabled={feedback !== null} onChange={e => { let n = [...multi]; n[i] = e.target.value; setMulti(n); }} placeholder={p} className="w-full p-4 bg-slate-900 text-white border-2 border-slate-700 rounded-xl focus:border-indigo-400 outline-none font-semibold" />
+                                ))}
+                            </div>
+                        )}
+                        {question.type === QuestionType.CHOICE && (
+                            <div className="grid gap-2">
+                                {question.options.map(o => (
+                                    <button key={o} onClick={() => setAnswer(o)} disabled={feedback !== null} className={`p-4 rounded-xl border-2 text-left font-semibold ${answer === o ? 'bg-indigo-500 text-white border-indigo-500' : 'bg-white hover:border-indigo-200'}`}>{o}</button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {feedback === null ? (
+                        <button onClick={check} className="w-full mt-8 bg-indigo-600 text-white p-4 rounded-xl font-bold hover:bg-indigo-700 transition">Проверить</button>
+                    ) : (
+                        <div className={`mt-8 p-6 rounded-xl border-2 ${feedback ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                            <h5 className={`font-bold text-xl mb-2 ${feedback ? 'text-green-700' : 'text-red-700'}`}>{feedback ? 'Правильно!' : 'Ошибка'}</h5>
+                            <div className="text-slate-700 mb-4"><MathText text={question.explanation} /></div>
+                            <button onClick={() => onNext(feedback)} className="w-full bg-slate-800 text-white p-3 rounded-lg font-bold">Далее</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [view, setView] = useState(AppState.THEORY);
+            const [idx, setIdx] = useState(0);
+            const [results, setResults] = useState([]);
+
+            const onNext = (ok) => {
+                const newRes = [...results, ok];
+                setResults(newRes);
+                if (idx < TASKS.length - 1) setIdx(idx + 1);
+                else setView(AppState.RESULTS);
+            };
+
+            const score = results.filter(r => r).length;
+
+            return (
+                <div className="min-h-screen">
+                    <Header currentView={view} setView={setView} score={score} total={TASKS.length} />
+                    <main className="container mx-auto px-4 mt-6 pb-12">
+                        {view === AppState.THEORY && <Theory onStart={() => setView(AppState.PRACTICE)} />}
+                        {view === AppState.PRACTICE && (
+                            <div className="max-w-4xl mx-auto">
+                                <div className="mb-8 flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                                    <span className="text-sm font-bold text-slate-500">Вопрос {idx + 1} / {TASKS.length}</span>
+                                    <div className="flex-1 mx-4 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div className="h-full bg-indigo-500 transition-all duration-500" style={{ width: `${((idx + 1) / TASKS.length) * 100}%` }}></div>
+                                    </div>
+                                </div>
+                                <ExerciseCard question={TASKS[idx]} onNext={onNext} />
+                            </div>
+                        )}
+                        {view === AppState.RESULTS && (
+                            <div className="max-w-2xl mx-auto py-10 text-center fade-in">
+                                <div className="bg-white rounded-3xl p-10 shadow-xl border border-indigo-50">
+                                    <div className="text-6xl mb-4">🏆</div>
+                                    <h2 className="text-3xl font-bold mb-2">Завершено!</h2>
+                                    <div className="text-6xl font-black text-indigo-600 my-6">{score} / {TASKS.length}</div>
+                                    <button onClick={() => { setIdx(0); setResults([]); setView(AppState.PRACTICE); }} className="bg-indigo-600 text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:scale-105 transition-transform">Еще раз</button>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
